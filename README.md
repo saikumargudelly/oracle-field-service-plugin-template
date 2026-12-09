@@ -93,3 +93,10 @@ By default, `camera`, `signature`, `barcode`, and `location` capture and preview
 
 ### Optional Offline Asset Caching (`sw.js`)
 For full offline asset caching in OFS Mobile, you may add an optional Service Worker (`sw.js`) caching the 5 root files (`index.html`, `style.css`, `ofs-core.js`, `ofs-tools.js`, `app.js`). Keep total archive entries &le; 10.
+
+### Reusable UI Primitives (`style.css`)
+`style.css` provides token-driven, zero-dependency `.ofs-*` classes so adding new fields requires zero custom CSS:
+- **Layout & Cards:** `.ofs-card`, `.ofs-stack`, `.ofs-row`, `.ofs-grid`, `.ofs-section-title`
+- **Buttons:** `.ofs-btn` with `--primary`, `--secondary`, `--ghost`, `--danger`, `--sm`
+- **Fields & View Rows:** `.ofs-field`, `.ofs-label`, `.ofs-input` (supports `:read-only`, `:disabled`, `[aria-invalid="true"]`), `.ofs-view-field`, `.ofs-view-value`, `.ofs-hint`, `.ofs-error`
+- **Status & Media:** `.ofs-badge` (`--ok`, `--warn`, `--danger`, `--muted`), `.ofs-preview`, `.ofs-canvas`

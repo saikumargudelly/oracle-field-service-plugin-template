@@ -288,13 +288,13 @@ export class OfsPluginApp {
               ? escapeHtml(this.bridge.applications[key].type.toUpperCase())
               : "OAUTH";
             return `
-              <div class="item">
-                <span>${escapeHtml(key)} (${appType}):</span>
-                <span class="${isCached ? "ok" : "warn"}">${isCached ? "🟢 Ready" : "🟡 Pending"}</span>
+              <div class="ofs-view-field">
+                <span class="ofs-label">${escapeHtml(key)} (${appType})</span>
+                <span class="ofs-badge ${isCached ? "ofs-badge--ok" : "ofs-badge--warn"}">${isCached ? "🟢 Ready" : "🟡 Pending"}</span>
               </div>
             `;
           })
-          .join("") || '<div class="item"><span>None configured</span><span class="warn">None</span></div>';
+          .join("") || '<div class="ofs-view-field"><span class="ofs-label">None configured</span><span class="ofs-badge ofs-badge--muted">None</span></div>';
     }
   }
 
@@ -328,14 +328,15 @@ export class OfsPluginApp {
 
       const available = typeof tool.isAvailable === "function" ? tool.isAvailable(ctx) : true;
       const card = this.doc.createElement("div");
-      card.className = "tool-card";
+      card.className = "ofs-card ofs-stack";
       if (card.dataset) card.dataset.toolId = tool.id || toolId;
 
       const header = this.doc.createElement("div");
-      header.className = "tool-header";
+      header.className = "ofs-row";
+      header.style.justifyContent = "space-between";
       header.innerHTML = `
-        <h4>${escapeHtml(tool.label || toolId)}</h4>
-        <span class="tool-badge ${available ? "tool-badge--ready" : "tool-badge--unavailable"}">
+        <h4 class="ofs-section-title" style="margin:0;">${escapeHtml(tool.label || toolId)}</h4>
+        <span class="ofs-badge ${available ? "ofs-badge--ok" : "ofs-badge--warn"}">
           ${available ? "Available" : "Unavailable"}
         </span>
       `;
@@ -353,7 +354,7 @@ export class OfsPluginApp {
 
   showToast(message, type = "info") {
     const toast = this.doc.createElement("div");
-    toast.className = `toast toast-${escapeHtml(type)}`;
+    toast.className = `ofs-toast ofs-toast--${escapeHtml(type)}`;
     toast.textContent = message;
     this.doc.body.appendChild(toast);
 

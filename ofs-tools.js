@@ -21,13 +21,15 @@ const barcode = {
     const available = this.isAvailable(ctx);
 
     container.innerHTML = `
-      <div class="tool-row">
-        <button type="button" class="btn btn-primary tool-action-btn" data-role="scan-btn" ${available ? "" : "disabled"}>
-          Scan Barcode
-        </button>
-        <input type="text" class="tool-output" data-role="scan-result" placeholder="Scanned barcode text" readonly>
+      <div class="ofs-stack">
+        <div class="ofs-row">
+          <button type="button" class="ofs-btn ofs-btn--primary" data-role="scan-btn" ${available ? "" : "disabled"}>
+            Scan Barcode
+          </button>
+          <input type="text" class="ofs-input" data-role="scan-result" placeholder="Scanned barcode text" readonly>
+        </div>
+        ${available ? "" : '<p class="ofs-hint">Requires <code>scanBarcode</code> in Allowed Procedures (OFS Mobile).</p>'}
       </div>
-      ${available ? "" : '<p class="tool-hint">Requires <code>scanBarcode</code> in Allowed Procedures (OFS Mobile).</p>'}
     `;
 
     const scanBtn = container.querySelector('[data-role="scan-btn"]');
@@ -83,15 +85,17 @@ const camera = {
     const hasProp = Boolean(ctx.config?.propertyMap?.photo);
 
     container.innerHTML = `
-      <div class="tool-row">
-        <button type="button" class="btn btn-primary tool-action-btn" data-role="photo-btn">
-          ${nativeAllowed ? "Take Photo (Native)" : "Capture / Upload Photo"}
-        </button>
-        <input type="file" accept="image/*" capture="environment" data-role="photo-file" style="display:none;">
-        <span class="tool-meta" data-role="photo-status">${nativeAllowed ? "Native takePhoto ready" : "Web file fallback"}</span>
+      <div class="ofs-stack">
+        <div class="ofs-row">
+          <button type="button" class="ofs-btn ofs-btn--primary" data-role="photo-btn">
+            ${nativeAllowed ? "Take Photo (Native)" : "Capture / Upload Photo"}
+          </button>
+          <input type="file" accept="image/*" capture="environment" data-role="photo-file" style="display:none;">
+          <span class="ofs-hint" data-role="photo-status">${nativeAllowed ? "Native takePhoto ready" : "Web file fallback"}</span>
+        </div>
+        <img data-role="photo-preview" class="ofs-preview" alt="Captured preview" style="display:none;">
+        ${hasProp ? "" : '<p class="ofs-hint">Captured locally — set <code>PLUGIN_CONFIG.propertyMap.photo</code> + OFSC Available Properties to save.</p>'}
       </div>
-      <img data-role="photo-preview" class="tool-preview" alt="Captured preview" style="display:none;">
-      ${hasProp ? "" : '<p class="tool-hint">Captured locally — set <code>PLUGIN_CONFIG.propertyMap.photo</code> + OFSC Available Properties to save.</p>'}
     `;
 
     const photoBtn = container.querySelector('[data-role="photo-btn"]');
@@ -215,13 +219,15 @@ const location = {
     const available = this.isAvailable(ctx);
 
     container.innerHTML = `
-      <div class="tool-row">
-        <button type="button" class="btn btn-primary tool-action-btn" data-role="loc-btn" ${available ? "" : "disabled"}>
-          Get GPS Location
-        </button>
-        <input type="text" class="tool-output" data-role="loc-result" placeholder="Latitude, Longitude" readonly>
+      <div class="ofs-stack">
+        <div class="ofs-row">
+          <button type="button" class="ofs-btn ofs-btn--primary" data-role="loc-btn" ${available ? "" : "disabled"}>
+            Get GPS Location
+          </button>
+          <input type="text" class="ofs-input" data-role="loc-result" placeholder="Latitude, Longitude" readonly>
+        </div>
+        ${available ? "" : '<p class="ofs-hint">Geolocation API is not supported by this browser/device.</p>'}
       </div>
-      ${available ? "" : '<p class="tool-hint">Geolocation API is not supported by this browser/device.</p>'}
     `;
 
     const locBtn = container.querySelector('[data-role="loc-btn"]');
@@ -266,14 +272,14 @@ const signature = {
     const hasProp = Boolean(ctx.config?.propertyMap?.signature);
 
     container.innerHTML = `
-      <div class="signature-wrap">
-        <canvas class="signature-canvas" data-role="sig-canvas" width="380" height="120"></canvas>
-        <div class="tool-row" style="margin-top: 8px;">
-          <button type="button" class="btn btn-secondary" data-role="sig-clear">Clear</button>
-          <button type="button" class="btn btn-primary" data-role="sig-save">Export Base64</button>
+      <div class="ofs-stack">
+        <canvas class="ofs-canvas" data-role="sig-canvas" width="380" height="120"></canvas>
+        <div class="ofs-row">
+          <button type="button" class="ofs-btn ofs-btn--secondary ofs-btn--sm" data-role="sig-clear">Clear</button>
+          <button type="button" class="ofs-btn ofs-btn--primary ofs-btn--sm" data-role="sig-save">Export Base64</button>
         </div>
-        <input type="text" class="tool-output" data-role="sig-output" placeholder="data:image/png;base64,..." readonly style="margin-top: 8px; width: 100%;">
-        ${hasProp ? "" : '<p class="tool-hint">Captured locally — set <code>PLUGIN_CONFIG.propertyMap.signature</code> + OFSC Available Properties to save.</p>'}
+        <input type="text" class="ofs-input" data-role="sig-output" placeholder="data:image/png;base64,..." readonly>
+        ${hasProp ? "" : '<p class="ofs-hint">Captured locally — set <code>PLUGIN_CONFIG.propertyMap.signature</code> + OFSC Available Properties to save.</p>'}
       </div>
     `;
 
@@ -377,15 +383,17 @@ const handoff = {
     const canPrintFallback = typeof ctx.win?.print === "function";
 
     container.innerHTML = `
-      <div class="tool-row" style="margin-bottom: 8px;">
-        <input type="text" class="tool-output" data-role="handoff-url" value="https://docs.oracle.com" placeholder="https://...">
-        <button type="button" class="btn btn-primary" data-role="open-link-btn" ${canOpenLink ? "" : "disabled"}>Open Link</button>
-      </div>
-      <div class="tool-row">
-        <button type="button" class="btn btn-secondary" data-role="share-btn" ${canShare ? "" : "disabled"}>Share Summary</button>
-        <button type="button" class="btn btn-secondary" data-role="print-btn" ${canPrintProc || canPrintFallback ? "" : "disabled"}>
-          ${canPrintProc ? "Print (Native)" : "Print (Browser)"}
-        </button>
+      <div class="ofs-stack">
+        <div class="ofs-row">
+          <input type="text" class="ofs-input" data-role="handoff-url" value="https://docs.oracle.com" placeholder="https://...">
+          <button type="button" class="ofs-btn ofs-btn--primary" data-role="open-link-btn" ${canOpenLink ? "" : "disabled"}>Open Link</button>
+        </div>
+        <div class="ofs-row">
+          <button type="button" class="ofs-btn ofs-btn--secondary ofs-btn--sm" data-role="share-btn" ${canShare ? "" : "disabled"}>Share Summary</button>
+          <button type="button" class="ofs-btn ofs-btn--secondary ofs-btn--sm" data-role="print-btn" ${canPrintProc || canPrintFallback ? "" : "disabled"}>
+            ${canPrintProc ? "Print (Native)" : "Print (Browser)"}
+          </button>
+        </div>
       </div>
     `;
 
@@ -464,15 +472,17 @@ const parts = {
     const available = this.isAvailable(ctx);
 
     container.innerHTML = `
-      <div class="tool-row" style="margin-bottom: 8px;">
-        <input type="text" class="tool-output" data-role="parts-query" placeholder="Search part SKU or name..." ${available ? "" : "disabled"}>
-        <button type="button" class="btn btn-primary" data-role="parts-search-btn" ${available ? "" : "disabled"}>Search</button>
+      <div class="ofs-stack">
+        <div class="ofs-row">
+          <input type="text" class="ofs-input" data-role="parts-query" placeholder="Search part SKU or name..." ${available ? "" : "disabled"}>
+          <button type="button" class="ofs-btn ofs-btn--primary" data-role="parts-search-btn" ${available ? "" : "disabled"}>Search</button>
+        </div>
+        <div class="ofs-row">
+          <button type="button" class="ofs-btn ofs-btn--secondary ofs-btn--sm" data-role="parts-catalog-btn" ${available ? "" : "disabled"}>Catalog Structure</button>
+        </div>
+        <pre class="ofs-pre" data-role="parts-output" style="display:none;"></pre>
+        ${available ? "" : '<p class="ofs-hint">Requires <code>searchParts</code> in Allowed Procedures.</p>'}
       </div>
-      <div class="tool-row">
-        <button type="button" class="btn btn-secondary" data-role="parts-catalog-btn" ${available ? "" : "disabled"}>Catalog Structure</button>
-      </div>
-      <pre class="tool-pre" data-role="parts-output" style="display:none;"></pre>
-      ${available ? "" : '<p class="tool-hint">Requires <code>searchParts</code> in Allowed Procedures.</p>'}
     `;
 
     const queryInput = container.querySelector('[data-role="parts-query"]');
@@ -542,15 +552,15 @@ const restClient = {
     const defaultApp = appKeys[0] || "ofs_rest_api";
 
     container.innerHTML = `
-      <p class="tool-hint">CORS Notice: Target REST endpoints must allow the plugin origin in OFS Configuration &rarr; Applications or proxy via OIC.</p>
-      <div class="tool-row" style="margin-bottom: 8px;">
-        <input type="text" class="tool-output" data-role="rest-url" placeholder="https://<instance>.fs.ocs.oraclecloud.com/rest/ofscCore/v1/...">
+      <div class="ofs-stack">
+        <p class="ofs-hint">CORS Notice: Target REST endpoints must allow the plugin origin in OFS Configuration &rarr; Applications or proxy via OIC.</p>
+        <input type="text" class="ofs-input" data-role="rest-url" placeholder="https://<instance>.fs.ocs.oraclecloud.com/rest/ofscCore/v1/...">
+        <div class="ofs-row">
+          <input type="text" class="ofs-input" data-role="rest-auth-key" value="${scopeAllowed ? "ofsc:activity:read" : defaultApp}" placeholder="${scopeAllowed ? "OAuth scope" : "Application key"}">
+          <button type="button" class="ofs-btn ofs-btn--primary" data-role="rest-send-btn">GET</button>
+        </div>
+        <pre class="ofs-pre" data-role="rest-output" style="display:none;"></pre>
       </div>
-      <div class="tool-row">
-        <input type="text" class="tool-output" data-role="rest-auth-key" value="${scopeAllowed ? "ofsc:activity:read" : defaultApp}" placeholder="${scopeAllowed ? "OAuth scope" : "Application key"}">
-        <button type="button" class="btn btn-primary" data-role="rest-send-btn">GET</button>
-      </div>
-      <pre class="tool-pre" data-role="rest-output" style="display:none;"></pre>
     `;
 
     const urlInput = container.querySelector('[data-role="rest-url"]');

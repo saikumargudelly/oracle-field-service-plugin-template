@@ -7,55 +7,54 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <!-- Oracle Redwood loading spinner overlay for long-running procedures -->
     <div id="loader"><div class="loader-spinner"></div></div>
 
-    <div class="container">
-        <div class="header">
-            <div class="header-content">
-                <div>
-                    <h1>Hello OFS</h1>
-                    <p>Oracle Field Service Plugin Reference Template</p>
-                </div>
-            </div>
-        </div>
+    <div class="ofs-container">
+        <header class="ofs-header">
+            <h1>Hello OFS</h1>
+            <p>Oracle Field Service Plugin Reference Template</p>
+        </header>
 
-        <div id="status">
-            <div class="card">
-                <div class="section">
-                    <h3>Session Status</h3>
-                    <div class="item"><span>Plugin Label:</span><span id="status-tag">Initializing...</span></div>
-                    <div class="item"><span>Active Entity:</span><span id="status-entity">activity</span></div>
-                    <div class="item"><span>Entity ID:</span><span id="status-entity-id">N/A</span></div>
-                    <div class="item"><span>Resource ID:</span><span id="status-resource-id">N/A</span></div>
-                    <div class="item"><span>Network:</span><span id="status-network">Checking...</span></div>
-                </div>
-                <div class="section">
-                    <h3>Configured Applications (Tokens in Memory)</h3>
-                    <div id="apps-list">
-                        <div class="item"><span>None configured</span><span class="warn">None</span></div>
-                    </div>
+        <div id="status" class="ofs-section ofs-grid">
+            <div class="ofs-card">
+                <h3 class="ofs-section-title">Session Status</h3>
+                <div class="ofs-view-field"><span class="ofs-label">Plugin Label</span><span id="status-tag" class="ofs-view-value">Initializing...</span></div>
+                <div class="ofs-view-field"><span class="ofs-label">Active Entity</span><span id="status-entity" class="ofs-view-value">activity</span></div>
+                <div class="ofs-view-field"><span class="ofs-label">Entity ID</span><span id="status-entity-id" class="ofs-view-value">N/A</span></div>
+                <div class="ofs-view-field"><span class="ofs-label">Resource ID</span><span id="status-resource-id" class="ofs-view-value">N/A</span></div>
+                <div class="ofs-view-field"><span class="ofs-label">Network</span><span id="status-network" class="ofs-view-value">Checking...</span></div>
+            </div>
+            <div class="ofs-card">
+                <h3 class="ofs-section-title">Configured Applications (Tokens in Memory)</h3>
+                <div id="apps-list">
+                    <div class="ofs-view-field"><span class="ofs-label">None configured</span><span class="ofs-badge ofs-badge--muted">None</span></div>
                 </div>
             </div>
         </div>
 
         <!-- Opt-in Tool Placements mounted dynamically from PLUGIN_CONFIG.enabledTools in app.js -->
-        <section id="tool-slots" class="tool-slots" aria-label="Plugin Tools"></section>
+        <section id="tool-slots" class="ofs-section ofs-grid" aria-label="Plugin Tools"></section>
 
-        <!-- Sample Form: Uses declarative data-ofs-field for draft auto-saving & OFS submission -->
-        <div class="section form-section">
-            <h3>Entity Updates (Editable Sample)</h3>
-            <p class="form-hint">Type below to test local draft auto-saving. On submit, fields with <code>data-ofs-field</code> map directly to OFS properties.</p>
-            <div class="form-group">
-                <label for="activity_notes">Resolution / Technician Notes:</label>
-                <textarea id="activity_notes" data-ofs-field="ACTIVITY_NOTES" rows="3" placeholder="Enter resolution notes here (auto-saved as local draft)..."></textarea>
+        <!--
+          Reusable Field Patterns (copy-paste without writing custom CSS):
+          1) Editable OFS field:
+             <div class="ofs-field"><label class="ofs-label" for="my_prop">Label</label><input id="my_prop" class="ofs-input" data-ofs-field="PROP_LABEL"></div>
+          2) Readonly / View field:
+             <div class="ofs-view-field"><span class="ofs-label">Label</span><span class="ofs-view-value">Value</span></div>
+        -->
+        <section class="ofs-section ofs-stack">
+            <h3 class="ofs-section-title">Entity Updates (Editable Sample)</h3>
+            <p class="ofs-hint">Type below to test local draft auto-saving. On submit, fields with <code>data-ofs-field</code> map directly to OFS properties.</p>
+            <div class="ofs-field">
+                <label class="ofs-label" for="activity_notes">Resolution / Technician Notes:</label>
+                <textarea id="activity_notes" class="ofs-input" data-ofs-field="ACTIVITY_NOTES" rows="3" placeholder="Enter resolution notes here (auto-saved as local draft)..."></textarea>
             </div>
-        </div>
+        </section>
 
-        <div class="footer">
-            <button class="btn btn-secondary" id="CancelBtn" type="button">Close</button>
-            <button class="btn btn-primary" id="SubmitBtn" type="button">Submit to OFS</button>
-        </div>
+        <footer class="ofs-footer">
+            <button class="ofs-btn ofs-btn--secondary" id="CancelBtn" type="button">Close</button>
+            <button class="ofs-btn ofs-btn--primary" id="SubmitBtn" type="button">Submit to OFS</button>
+        </footer>
     </div>
 
     <script type="module" src="./app.js"></script>
