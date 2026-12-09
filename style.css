@@ -53,10 +53,10 @@ body {
 
 /* Full-Bleed Workspace Shell */
 .ofs-workspace {
-  max-width: 960px;
   width: 100%;
-  margin: 0 auto;
-  padding: var(--sp-4) var(--sp-5) var(--sp-5);
+  max-width: none;
+  margin: 0;
+  padding: clamp(12px, 2vw, 24px);
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
@@ -141,12 +141,13 @@ body {
 
 .ofs-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: var(--sp-3);
 }
 
 .ofs-form-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
   gap: var(--sp-2);
@@ -417,7 +418,6 @@ textarea.ofs-input {
 
 @media (max-width: 600px) {
   .ofs-workspace {
-    padding: var(--sp-3);
     gap: var(--sp-3);
   }
 
@@ -431,11 +431,5 @@ textarea.ofs-input {
 
   .ofs-form-actions .ofs-btn {
     width: 100%;
-  }
-}
-
-@media (min-width: 768px) {
-  .ofs-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
