@@ -1022,3 +1022,118 @@ test("UI Context Strip: Shows Auth: None and hides apps-card when no application
   assert.equal(env.document.getElementById("apps-card").style.display, "");
   assert.ok(env.document.getElementById("apps-list").innerHTML.includes("ofs_rest"));
 });
+
+test("Submissions: Recovers from OFS 'error' response (resets spinner/button, preserves draft, formats errors[])", async () => {
+  const { app, bridge, env } = setupPlugin();
+  app.init("TEST_PLUGIN");
+
+  await env.window.dispatchEvent("message", {
+    origin: "https://test-tenant.etadirect.com",
+    data: {
+      apiVersion: 1,
+      method: "open",
+      entity: "activity",
+      activity: { aid: "4224031" },
+      openParams: {}
+    }
+  });
+
+  const notes = env.document.getElementById("activity_notes");
+  notes.value = "Important field notes";
+  const submitBtn = env.document.getElementById("SubmitBtn");
+
+  await app.handleSubmit();
+  assert.equal(submitBtn.disabled, true);
+
+  // Simulate real OFS host rejecting close with errors[] array
+  await env.window.dispatchEvent("message", {
+    origin: "https://test-tenant.etadirect.com",
+    data: {
+      apiVersion: 1,
+      method: "error",
+      errors: [
+        {
+          type: "TYPE_ENTITY_PROPERTY",
+          code: "CODE_UNKNOWN_PROPERTY",
+          entity: "activity",
+          propertyLabel: "ACTIVITY_NOTES"
+        }
+      ]
+    }
+  });
+
+  assert.equal(app._isSubmitting, false, "Must unlock _isSubmitting on host error");
+  assert.equal(submitBtn.disabled, false, "Must re-enable SubmitBtn on host error");
+  assert.equal(submitBtn.textContent, "Submit to OFS", "Must restore SubmitBtn label");
+  const formError = env.document.getElementById("form-error");
+  assert.ok(formError.textContent.includes("CODE_UNKNOWN_PROPERTY"), "Must display OFS error code");
+  assert.ok(formError.textContent.includes("ACTIVITY_NOTES"), "Must display offending propertyLabel");
+
+  // Draft must still be preserved so user does not lose typed notes
+  const draftKey = getDraftKey(bridge.tag, bridge.openParams, bridge.entity, bridge.openData);
+  const saved = await app.storage.getValue(draftKey);
+  assert.ok(saved.includes("Important field notes"), "Draft must be preserved when close fails");
+});
+
+test("Submissions: Recovers on submit timeout instead of buffering indefinitely", async () => {
+  const { app, bridge, env } = setupPlugin({
+    config: { ...PLUGIN_CONFIG, enabledTools: [], submitTimeoutMs: 40 }
+  });
+  app.init("TEST_PLUGIN");
+  bridge.openParams = { aid: "999" };
+  env.document.getElementById("activity_notes").value = "Timeout notes";
+
+  const submitBtn = env.document.getElementById("SubmitBtn");
+  await app.handleSubmit();
+  assert.equal(submitBtn.disabled, true);
+
+  await new Promise((r) => setTimeout(r, 70));
+
+  assert.equal(app._isSubmitting, false, "Must unlock _isSubmitting after timeout");
+  assert.equal(submitBtn.disabled, false, "Must re-enable SubmitBtn after timeout");
+  const formError = env.document.getElementById("form-error");
+  assert.ok(formError.textContent.toLowerCase().includes("timed out"), "Must display timeout message");
+});
+
+test("Protocol: Extracts aid from open.activity, omits invalid backScreen:'default', and guards ID-less activityList updates", async () => {
+  const { app, bridge, env } = setupPlugin();
+  app.init("TEST_PLUGIN");
+
+  // 1. Opened on activityList with 0 single entity ID and non-empty notes -> blocks locally with clear error
+  await env.window.dispatchEvent("message", {
+    origin: "https://test-tenant.etadirect.com",
+    data: {
+      apiVersion: 1,
+      method: "open",
+      entity: "activityList",
+      activityList: {},
+      openParams: {}
+    }
+  });
+
+  env.document.getElementById("activity_notes").value = "Notes without entity ID";
+  const countBefore = env.outgoingMessages.length;
+  await app.handleSubmit();
+  assert.equal(env.outgoingMessages.length, countBefore, "Must not send invalid ID-less entity update");
+  assert.equal(app._isSubmitting, false, "Must not lock submit state on validation failure");
+  assert.ok(env.document.getElementById("form-error").textContent.includes("Entity ID"));
+
+  // 2. Opened on real OFS activity where aid is in data.activity.aid (openParams is empty)
+  await env.window.dispatchEvent("message", {
+    origin: "https://test-tenant.etadirect.com",
+    data: {
+      apiVersion: 1,
+      method: "open",
+      entity: "activity",
+      activity: { aid: "884422" },
+      openParams: {}
+    }
+  });
+
+  env.document.getElementById("activity_notes").value = "Valid activity update";
+  await app.handleSubmit();
+  const closeMsg = env.outgoingMessages[env.outgoingMessages.length - 1];
+  assert.equal(closeMsg.data.method, "close");
+  assert.equal(closeMsg.data.backScreen, undefined, "Must omit backScreen when default so OFS returns to previous screen");
+  assert.deepEqual(closeMsg.data.activity, { aid: "884422", ACTIVITY_NOTES: "Valid activity update" });
+});

@@ -375,7 +375,7 @@ textarea.ofs-input {
   opacity: 0;
   transform: translateX(400px);
   transition: opacity 0.25s, transform 0.25s;
-  z-index: 10000;
+  z-index: 20001;
   white-space: pre-wrap;
 }
 
@@ -396,7 +396,7 @@ textarea.ofs-input {
   display: none;
   align-items: center;
   justify-content: center;
-  z-index: 20000;
+  z-index: 10000;
 }
 
 #loader.loader-show {

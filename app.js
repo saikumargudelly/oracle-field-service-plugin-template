@@ -50,6 +50,8 @@ import {
   escapeHtml,
   createStorage,
   resolveEntityId,
+  resolveResourceId,
+  formatOfsError,
   saveDraft,
   restoreDraft,
   clearDraft,
@@ -75,14 +77,40 @@ export class OfsPluginApp {
     this.doc = doc;
     this.nav = nav;
     this._isSubmitting = false;
+    this._submitTimeoutId = null;
     this._listenersRegistered = false;
     this._toolValues = {};
+  }
+
+  _resetSubmitState() {
+    if (this._submitTimeoutId) {
+      clearTimeout(this._submitTimeoutId);
+      this._submitTimeoutId = null;
+    }
+    this._isSubmitting = false;
+    this.setLoading(false);
+    const submitBtn = this.doc.getElementById("SubmitBtn");
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Submit to OFS";
+    }
+  }
+
+  setFormError(message) {
+    const errEl = this.doc.getElementById("form-error");
+    if (!errEl) return;
+    errEl.textContent = message || "";
+    if (errEl.style) {
+      errEl.style.display = message ? "" : "none";
+    }
   }
 
   init(pluginName = this.config.pluginTag) {
     this._setupStaticListeners();
 
     this.bridge.on("open", async () => {
+      this._resetSubmitState();
+      this.setFormError("");
       await this.restoreForm();
       this.renderUI();
       this.mountTools();
@@ -98,8 +126,15 @@ export class OfsPluginApp {
       this.renderUI();
     });
 
-    this.bridge.on("error", (data) => {
-      this.showToast(`OFS Error: ${data.error?.message || "Operation failed"}`, "error");
+    this.bridge.on("error", async (data) => {
+      const wasSubmitting = this._isSubmitting;
+      this._resetSubmitState();
+      const msg = formatOfsError(data);
+      this.setFormError(`OFS Error: ${msg}`);
+      this.showToast(`OFS Error: ${msg}`, "error");
+      if (wasSubmitting) {
+        await this.saveForm();
+      }
     });
 
     this.bridge.on("timeout", () => {
@@ -125,6 +160,7 @@ export class OfsPluginApp {
 
     this.doc.addEventListener("input", (event) => {
       if (event?.target?.dataset?.ofsField || event?.target?.getAttribute?.("data-ofs-field")) {
+        this.setFormError("");
         this.saveForm();
       }
     });
@@ -164,7 +200,8 @@ export class OfsPluginApp {
       this.bridge.tag,
       this.bridge.openParams,
       data,
-      this.bridge.entity
+      this.bridge.entity,
+      this.bridge.openData
     );
   }
 
@@ -173,7 +210,8 @@ export class OfsPluginApp {
       this.storage,
       this.bridge.tag,
       this.bridge.openParams,
-      this.bridge.entity
+      this.bridge.entity,
+      this.bridge.openData
     );
     if (!data) return;
     for (const el of this._getOfsFields()) {
@@ -206,15 +244,11 @@ export class OfsPluginApp {
 
   async handleSubmit() {
     if (this._isSubmitting) return;
-    this._isSubmitting = true;
+    this.setFormError("");
 
-    const submitBtn = this.doc.getElementById("SubmitBtn");
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.textContent = "Submitting...";
-    }
-
-    this.setLoading(true);
+    const entity = this.bridge.entity || this.config.defaultEntity || "activity";
+    const entityId = resolveEntityId(this.bridge.openParams, this.bridge.openData, entity);
+    const hasValidId = Boolean(entityId && entityId !== "default");
 
     const propertiesToUpdate = {};
     for (const el of this._getOfsFields()) {
@@ -233,21 +267,66 @@ export class OfsPluginApp {
       }
     }
 
-    await clearDraft(
-      this.storage,
-      this.bridge.tag,
-      this.bridge.openParams,
-      this.bridge.entity
+    const hasNonEmptyValues = Object.values(propertiesToUpdate).some(
+      (v) => v !== undefined && v !== null && String(v).trim() !== ""
     );
 
-    const entity = this.bridge.entity || this.config.defaultEntity || "activity";
-    const entityId = resolveEntityId(this.bridge.openParams);
+    if (!hasValidId && hasNonEmptyValues) {
+      const msg = `Cannot save properties on "${entity}" without a single active Entity ID. Open this plugin from an Activity, Inventory, or Resource detail screen, or click Cancel to close.`;
+      this.setFormError(msg);
+      this.showToast(msg, "warning");
+      return;
+    }
 
-    this.bridge.sendClose({
-      entity,
-      entityId,
-      properties: propertiesToUpdate
-    });
+    this._isSubmitting = true;
+
+    const submitBtn = this.doc.getElementById("SubmitBtn");
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Submitting...";
+    }
+
+    this.setLoading(true);
+
+    if (hasValidId) {
+      await clearDraft(
+        this.storage,
+        this.bridge.tag,
+        this.bridge.openParams,
+        entity,
+        this.bridge.openData
+      );
+    }
+
+    const dispatched = this.bridge.sendClose(
+      hasValidId
+        ? {
+            entity,
+            entityId,
+            properties: propertiesToUpdate
+          }
+        : {}
+    );
+
+    if (!dispatched) {
+      this._resetSubmitState();
+      if (hasValidId) await this.saveForm();
+      const msg = "Unable to submit: plugin is running standalone or parent OFS origin is unverified.";
+      this.setFormError(msg);
+      this.showToast(msg, "warning");
+      return;
+    }
+
+    const timeoutMs = this.config?.submitTimeoutMs ?? 8000;
+    this._submitTimeoutId = setTimeout(async () => {
+      if (!this._isSubmitting) return;
+      this._resetSubmitState();
+      if (hasValidId) await this.saveForm();
+      const msg = `Submission timed out after ${Math.max(1, Math.round(timeoutMs / 1000))}s waiting for OFS host. Verify property labels in OFS Configuration -> Forms & Plugins -> Available Properties.`;
+      this.setFormError(msg);
+      this.showToast(msg, "error");
+    }, timeoutMs);
+    this._submitTimeoutId?.unref?.();
   }
 
   setLoading(isLoading) {
@@ -268,7 +347,8 @@ export class OfsPluginApp {
     };
 
     const entity = this.bridge.entity || this.config.defaultEntity || "activity";
-    const entityId = resolveEntityId(this.bridge.openParams);
+    const entityId = resolveEntityId(this.bridge.openParams, this.bridge.openData, entity);
+    const resourceId = resolveResourceId(this.bridge.openParams, this.bridge.openData);
     const isOnline = this.nav?.onLine ?? true;
     const appKeys = Object.keys(this.bridge.applications || {});
     const readyCount = appKeys.filter((k) => Boolean(this.bridge.auth._cachedTokens[k])).length;
@@ -276,7 +356,7 @@ export class OfsPluginApp {
     setText("status-tag", String(this.bridge.tag || ""));
     setText("status-entity", entity);
     setText("status-entity-id", entityId === "default" ? "N/A" : String(entityId));
-    setText("status-resource-id", String(this.bridge.openParams?.resourceId || "N/A"));
+    setText("status-resource-id", resourceId);
     setText("status-auth", appKeys.length === 0 ? "None" : `${readyCount}/${appKeys.length} Ready`);
 
     const networkEl = this.doc.getElementById("status-network");

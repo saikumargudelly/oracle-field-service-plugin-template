@@ -144,34 +144,94 @@ export function createStorage(win = globalThis.window) {
   };
 }
 
-export function resolveEntityId(openParams) {
-  return (
+function singleMapKey(mapObj) {
+  if (!mapObj || typeof mapObj !== "object") return null;
+  const keys = Object.keys(mapObj);
+  return keys.length === 1 ? keys[0] : null;
+}
+
+export function resolveEntityId(openParams, openData = null, entity = "activity") {
+  if (entity === "inventory") {
+    const id = openData?.inventory?.invid || openParams?.invid || openParams?.inventoryId;
+    if (id) return String(id);
+  } else if (entity === "inventoryList") {
+    const id = openParams?.invid || openParams?.inventoryId || singleMapKey(openData?.inventoryList);
+    if (id) return String(id);
+  } else if (entity === "resource") {
+    const id = openData?.resource?.pid || openParams?.pid || openParams?.resourceId;
+    if (id) return String(id);
+  } else if (entity === "activityList") {
+    const id = openParams?.activeAid || openParams?.aid || singleMapKey(openData?.activityList);
+    if (id) return String(id);
+  } else {
+    const id = openData?.activity?.aid || openParams?.activeAid || openParams?.aid;
+    if (id) return String(id);
+  }
+
+  return String(
     openParams?.activeAid ||
-    openParams?.aid ||
-    openParams?.invid ||
-    openParams?.inventoryId ||
-    openParams?.pid ||
-    openParams?.resourceId ||
-    "default"
+      openParams?.aid ||
+      openParams?.invid ||
+      openParams?.inventoryId ||
+      openParams?.pid ||
+      openParams?.resourceId ||
+      openData?.activity?.aid ||
+      openData?.inventory?.invid ||
+      openData?.resource?.pid ||
+      "default"
   );
 }
 
-export function getDraftKey(tag, openParams, entity = "activity") {
+export function resolveResourceId(openParams, openData = null) {
+  return String(
+    openData?.resource?.pid ||
+      openData?.resource?.pname ||
+      openData?.activity?.resourceId ||
+      openData?.user?.ulogin ||
+      openParams?.resourceId ||
+      "N/A"
+  );
+}
+
+export function formatOfsError(data) {
+  if (Array.isArray(data?.errors) && data.errors.length > 0) {
+    return data.errors
+      .map((err) => {
+        if (!err || typeof err !== "object") return String(err);
+        const code = err.code || err.type || "OFS_ERROR";
+        const details = [
+          err.propertyLabel ? `property "${err.propertyLabel}"` : "",
+          err.entity ? `entity "${err.entity}"` : "",
+          err.entityId ? `id "${err.entityId}"` : "",
+          err.procedure ? `procedure "${err.procedure}"` : "",
+          err.message || ""
+        ].filter(Boolean);
+        return details.length > 0 ? `${code} (${details.join(", ")})` : code;
+      })
+      .join("; ");
+  }
+  if (typeof data?.error === "string") return data.error;
+  if (data?.error?.message) return data.error.message;
+  if (data?.detail) return data.detail;
+  return "Operation rejected by OFS host";
+}
+
+export function getDraftKey(tag, openParams, entity = "activity", openData = null) {
   const resolvedEntity = entity || "activity";
-  const entityId = resolveEntityId(openParams);
+  const entityId = resolveEntityId(openParams, openData, resolvedEntity);
   return `${tag}_draft_${resolvedEntity}_${entityId}`;
 }
 
-export async function saveDraft(storage, tag, openParams, data, entity = "activity") {
+export async function saveDraft(storage, tag, openParams, data, entity = "activity", openData = null) {
   if (!storage) return;
-  const key = getDraftKey(tag, openParams, entity);
+  const key = getDraftKey(tag, openParams, entity, openData);
   await storage.setValue(key, JSON.stringify(data));
 }
 
-export async function restoreDraft(storage, tag, openParams, entity = "activity") {
+export async function restoreDraft(storage, tag, openParams, entity = "activity", openData = null) {
   if (!storage) return null;
   try {
-    const key = getDraftKey(tag, openParams, entity);
+    const key = getDraftKey(tag, openParams, entity, openData);
     const savedStr = await storage.getValue(key);
     if (!savedStr) return null;
     const data = JSON.parse(savedStr);
@@ -182,9 +242,9 @@ export async function restoreDraft(storage, tag, openParams, entity = "activity"
   }
 }
 
-export async function clearDraft(storage, tag, openParams, entity = "activity") {
+export async function clearDraft(storage, tag, openParams, entity = "activity", openData = null) {
   if (!storage) return;
-  const key = getDraftKey(tag, openParams, entity);
+  const key = getDraftKey(tag, openParams, entity, openData);
   await storage.removeValue(key);
 }
 
@@ -269,7 +329,7 @@ export class OfsRpc {
     this._pendingRequests.delete(id);
 
     if (data.method === "error" || data.status === "error") {
-      reject(new Error(data.error?.message || data.error || data.detail || `Procedure error: ${data.method}`));
+      reject(new Error(formatOfsError(data)));
     } else {
       resolve(data.method === "callProcedureResult" ? (data.resultData || data.result || data) : data);
     }
@@ -417,6 +477,7 @@ export class OfsBridge {
     this.referrer = referrer;
 
     this.openParams = null;
+    this.openData = null;
     this.allowedProcedures = {};
     this.applications = {};
     this.environment = null;
@@ -558,8 +619,8 @@ export class OfsBridge {
         await this._emitAsync("wakeup", data);
         break;
       case "error":
-        console.error("[OFS Core Error]:", data.error || data);
-        this._emit("error", data);
+        console.error(`[OFS Core Error]: ${formatOfsError(data)}`, data);
+        await this._emitAsync("error", data);
         break;
       default:
         console.info(`[OFS] Received unhandled message method: ${data.method}`);
@@ -585,6 +646,7 @@ export class OfsBridge {
   }
 
   async _handleOpen(data) {
+    this.openData = data;
     this.entity = data.entity || this.defaultEntity || "activity";
     this.openParams = data.openParams || {};
     this.allowedProcedures = data.allowedProcedures || {};
@@ -627,7 +689,7 @@ export class OfsBridge {
 
     if (!targetOrigin) {
       console.error(`[OFS Security] Blocked privileged message dispatch (${data?.method || "unknown"}): parent origin is unverified.`);
-      return;
+      return false;
     }
 
     if (targetOrigin === "*") {
@@ -637,8 +699,10 @@ export class OfsBridge {
     if (this.win.parent && this.win.parent !== this.win) {
       const wirePayload = this.sendMessageAsJsObject ? data : JSON.stringify(data);
       this.win.parent.postMessage(wirePayload, targetOrigin);
+      return true;
     } else {
       console.info("[OFS Mock/Standalone] Outgoing message:", data);
+      return false;
     }
   }
 
@@ -650,15 +714,17 @@ export class OfsBridge {
     });
   }
 
-  sendClose(payloadOrOptions, backScreen = "default") {
+  sendClose(payloadOrOptions, backScreen) {
     if (Array.isArray(payloadOrOptions)) {
-      this.sendPostMessage({
+      const payload = {
         apiVersion: 1,
         method: "close",
-        backScreen,
         actions: payloadOrOptions
-      });
-      return;
+      };
+      if (backScreen && backScreen !== "default") {
+        payload.backScreen = backScreen;
+      }
+      return this.sendPostMessage(payload);
     }
 
     if (payloadOrOptions && typeof payloadOrOptions === "object") {
@@ -667,43 +733,52 @@ export class OfsBridge {
         entityId,
         properties,
         actions,
-        backScreen: navScreen = "default",
+        backScreen: navScreen,
         backPluginLabel,
         backPluginOpenParams
       } = payloadOrOptions;
 
       const payload = {
         apiVersion: 1,
-        method: "close",
-        backScreen: navScreen
+        method: "close"
       };
 
-      if (entity && properties && typeof properties === "object") {
-        const idKey =
-          entity === "inventory" || entity === "inventoryList"
-            ? "invid"
-            : entity === "resource"
-              ? "pid"
-              : "aid";
-        payload[entity] = {
-          [idKey]: entityId === "default" ? "" : (entityId ?? ""),
-          ...properties
-        };
+      if (navScreen && navScreen !== "default") {
+        payload.backScreen = navScreen;
+      }
+
+      const validId = Boolean(entityId && entityId !== "default");
+      const hasProps = Boolean(properties && typeof properties === "object" && Object.keys(properties).length > 0);
+
+      if (entity && validId && hasProps) {
+        if (entity === "activityList") {
+          payload.activityList = { [entityId]: { aid: entityId, ...properties } };
+        } else if (entity === "inventoryList") {
+          payload.inventoryList = { [entityId]: { invid: entityId, ...properties } };
+        } else if (entity === "inventory") {
+          payload.inventory = { invid: entityId, ...properties };
+        } else if (entity === "resource") {
+          payload.resource = { pid: entityId, ...properties };
+        } else {
+          payload.activity = { aid: entityId, ...properties };
+        }
       }
 
       if (actions !== undefined) payload.actions = actions;
       if (backPluginLabel !== undefined) payload.backPluginLabel = backPluginLabel;
       if (backPluginOpenParams !== undefined) payload.backPluginOpenParams = backPluginOpenParams;
 
-      this.sendPostMessage(payload);
-      return;
+      return this.sendPostMessage(payload);
     }
 
-    this.sendPostMessage({
+    const payload = {
       apiVersion: 1,
-      method: "close",
-      backScreen
-    });
+      method: "close"
+    };
+    if (backScreen && backScreen !== "default") {
+      payload.backScreen = backScreen;
+    }
+    return this.sendPostMessage(payload);
   }
 
   close(actions, backScreen = "default") {
