@@ -22,13 +22,13 @@ const barcode = {
 
     container.innerHTML = `
       <div class="ofs-stack">
+        <input type="text" class="ofs-input" data-role="scan-result" placeholder="Scanned barcode value" readonly>
         <div class="ofs-row">
-          <button type="button" class="ofs-btn ofs-btn--primary" data-role="scan-btn" ${available ? "" : "disabled"}>
+          <button type="button" class="ofs-btn ofs-btn--secondary ofs-btn--sm" data-role="scan-btn" ${available ? "" : "disabled"}>
             Scan Barcode
           </button>
-          <input type="text" class="ofs-input" data-role="scan-result" placeholder="Scanned barcode text" readonly>
+          ${available ? "" : '<span class="ofs-hint">Requires OFS Mobile scanner</span>'}
         </div>
-        ${available ? "" : '<p class="ofs-hint">Requires <code>scanBarcode</code> in Allowed Procedures (OFS Mobile).</p>'}
       </div>
     `;
 
@@ -87,14 +87,14 @@ const camera = {
     container.innerHTML = `
       <div class="ofs-stack">
         <div class="ofs-row">
-          <button type="button" class="ofs-btn ofs-btn--primary" data-role="photo-btn">
-            ${nativeAllowed ? "Take Photo (Native)" : "Capture / Upload Photo"}
+          <button type="button" class="ofs-btn ofs-btn--secondary ofs-btn--sm" data-role="photo-btn">
+            ${nativeAllowed ? "Take Photo" : "Choose / Capture Photo"}
           </button>
           <input type="file" accept="image/*" capture="environment" data-role="photo-file" style="display:none;">
-          <span class="ofs-hint" data-role="photo-status">${nativeAllowed ? "Native takePhoto ready" : "Web file fallback"}</span>
+          <span class="ofs-hint" data-role="photo-status">${nativeAllowed ? "Native camera" : "File input fallback"}</span>
         </div>
         <img data-role="photo-preview" class="ofs-preview" alt="Captured preview" style="display:none;">
-        ${hasProp ? "" : '<p class="ofs-hint">Captured locally — set <code>PLUGIN_CONFIG.propertyMap.photo</code> + OFSC Available Properties to save.</p>'}
+        ${hasProp ? "" : '<p class="ofs-hint">Local preview only</p>'}
       </div>
     `;
 
@@ -220,13 +220,13 @@ const location = {
 
     container.innerHTML = `
       <div class="ofs-stack">
+        <input type="text" class="ofs-input" data-role="loc-result" placeholder="Latitude, Longitude" readonly>
         <div class="ofs-row">
-          <button type="button" class="ofs-btn ofs-btn--primary" data-role="loc-btn" ${available ? "" : "disabled"}>
-            Get GPS Location
+          <button type="button" class="ofs-btn ofs-btn--secondary ofs-btn--sm" data-role="loc-btn" ${available ? "" : "disabled"}>
+            Get GPS Coordinates
           </button>
-          <input type="text" class="ofs-input" data-role="loc-result" placeholder="Latitude, Longitude" readonly>
+          ${available ? "" : '<span class="ofs-hint">Geolocation unavailable</span>'}
         </div>
-        ${available ? "" : '<p class="ofs-hint">Geolocation API is not supported by this browser/device.</p>'}
       </div>
     `;
 
@@ -273,13 +273,13 @@ const signature = {
 
     container.innerHTML = `
       <div class="ofs-stack">
-        <canvas class="ofs-canvas" data-role="sig-canvas" width="380" height="120"></canvas>
+        <canvas class="ofs-canvas" data-role="sig-canvas" width="380" height="110"></canvas>
         <div class="ofs-row">
-          <button type="button" class="ofs-btn ofs-btn--secondary ofs-btn--sm" data-role="sig-clear">Clear</button>
-          <button type="button" class="ofs-btn ofs-btn--primary ofs-btn--sm" data-role="sig-save">Export Base64</button>
+          <button type="button" class="ofs-btn ofs-btn--ghost ofs-btn--sm" data-role="sig-clear">Clear</button>
+          <button type="button" class="ofs-btn ofs-btn--secondary ofs-btn--sm" data-role="sig-save">Capture Signature</button>
+          ${hasProp ? "" : '<span class="ofs-hint">Local preview only</span>'}
         </div>
         <input type="text" class="ofs-input" data-role="sig-output" placeholder="data:image/png;base64,..." readonly>
-        ${hasProp ? "" : '<p class="ofs-hint">Captured locally — set <code>PLUGIN_CONFIG.propertyMap.signature</code> + OFSC Available Properties to save.</p>'}
       </div>
     `;
 
@@ -384,14 +384,12 @@ const handoff = {
 
     container.innerHTML = `
       <div class="ofs-stack">
+        <input type="text" class="ofs-input" data-role="handoff-url" value="https://docs.oracle.com" placeholder="https://...">
         <div class="ofs-row">
-          <input type="text" class="ofs-input" data-role="handoff-url" value="https://docs.oracle.com" placeholder="https://...">
-          <button type="button" class="ofs-btn ofs-btn--primary" data-role="open-link-btn" ${canOpenLink ? "" : "disabled"}>Open Link</button>
-        </div>
-        <div class="ofs-row">
-          <button type="button" class="ofs-btn ofs-btn--secondary ofs-btn--sm" data-role="share-btn" ${canShare ? "" : "disabled"}>Share Summary</button>
-          <button type="button" class="ofs-btn ofs-btn--secondary ofs-btn--sm" data-role="print-btn" ${canPrintProc || canPrintFallback ? "" : "disabled"}>
-            ${canPrintProc ? "Print (Native)" : "Print (Browser)"}
+          <button type="button" class="ofs-btn ofs-btn--secondary ofs-btn--sm" data-role="open-link-btn" ${canOpenLink ? "" : "disabled"}>Open Link</button>
+          <button type="button" class="ofs-btn ofs-btn--ghost ofs-btn--sm" data-role="share-btn" ${canShare ? "" : "disabled"}>Share</button>
+          <button type="button" class="ofs-btn ofs-btn--ghost ofs-btn--sm" data-role="print-btn" ${canPrintProc || canPrintFallback ? "" : "disabled"}>
+            ${canPrintProc ? "Print" : "Print Page"}
           </button>
         </div>
       </div>
@@ -473,15 +471,13 @@ const parts = {
 
     container.innerHTML = `
       <div class="ofs-stack">
+        <input type="text" class="ofs-input" data-role="parts-query" placeholder="Search part SKU or name..." ${available ? "" : "disabled"}>
         <div class="ofs-row">
-          <input type="text" class="ofs-input" data-role="parts-query" placeholder="Search part SKU or name..." ${available ? "" : "disabled"}>
-          <button type="button" class="ofs-btn ofs-btn--primary" data-role="parts-search-btn" ${available ? "" : "disabled"}>Search</button>
-        </div>
-        <div class="ofs-row">
-          <button type="button" class="ofs-btn ofs-btn--secondary ofs-btn--sm" data-role="parts-catalog-btn" ${available ? "" : "disabled"}>Catalog Structure</button>
+          <button type="button" class="ofs-btn ofs-btn--secondary ofs-btn--sm" data-role="parts-search-btn" ${available ? "" : "disabled"}>Search Parts</button>
+          <button type="button" class="ofs-btn ofs-btn--ghost ofs-btn--sm" data-role="parts-catalog-btn" ${available ? "" : "disabled"}>Catalog Tree</button>
+          ${available ? "" : '<span class="ofs-hint">Requires Parts Catalog</span>'}
         </div>
         <pre class="ofs-pre" data-role="parts-output" style="display:none;"></pre>
-        ${available ? "" : '<p class="ofs-hint">Requires <code>searchParts</code> in Allowed Procedures.</p>'}
       </div>
     `;
 
@@ -553,11 +549,11 @@ const restClient = {
 
     container.innerHTML = `
       <div class="ofs-stack">
-        <p class="ofs-hint">CORS Notice: Target REST endpoints must allow the plugin origin in OFS Configuration &rarr; Applications or proxy via OIC.</p>
         <input type="text" class="ofs-input" data-role="rest-url" placeholder="https://<instance>.fs.ocs.oraclecloud.com/rest/ofscCore/v1/...">
+        <input type="text" class="ofs-input" data-role="rest-auth-key" value="${scopeAllowed ? "ofsc:activity:read" : defaultApp}" placeholder="${scopeAllowed ? "OAuth scope" : "Application key"}">
         <div class="ofs-row">
-          <input type="text" class="ofs-input" data-role="rest-auth-key" value="${scopeAllowed ? "ofsc:activity:read" : defaultApp}" placeholder="${scopeAllowed ? "OAuth scope" : "Application key"}">
-          <button type="button" class="ofs-btn ofs-btn--primary" data-role="rest-send-btn">GET</button>
+          <button type="button" class="ofs-btn ofs-btn--secondary ofs-btn--sm" data-role="rest-send-btn">Send GET</button>
+          <span class="ofs-hint">Requires CORS on target endpoint</span>
         </div>
         <pre class="ofs-pre" data-role="rest-output" style="display:none;"></pre>
       </div>

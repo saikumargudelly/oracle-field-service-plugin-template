@@ -270,31 +270,45 @@ export class OfsPluginApp {
     const entity = this.bridge.entity || this.config.defaultEntity || "activity";
     const entityId = resolveEntityId(this.bridge.openParams);
     const isOnline = this.nav?.onLine ?? true;
+    const appKeys = Object.keys(this.bridge.applications || {});
+    const readyCount = appKeys.filter((k) => Boolean(this.bridge.auth._cachedTokens[k])).length;
 
     setText("status-tag", String(this.bridge.tag || ""));
     setText("status-entity", entity);
     setText("status-entity-id", entityId === "default" ? "N/A" : String(entityId));
     setText("status-resource-id", String(this.bridge.openParams?.resourceId || "N/A"));
-    setText("status-network", isOnline ? "🟢 Online" : "🔴 Offline");
+    setText("status-auth", appKeys.length === 0 ? "None" : `${readyCount}/${appKeys.length} Ready`);
+
+    const networkEl = this.doc.getElementById("status-network");
+    if (networkEl) {
+      networkEl.textContent = isOnline ? "Online" : "Offline";
+      networkEl.className = `ofs-badge ${isOnline ? "ofs-badge--ok" : "ofs-badge--danger"} ofs-context-end`;
+    }
+
+    const appsCard = this.doc.getElementById("apps-card");
+    if (appsCard && appsCard.style) {
+      appsCard.style.display = appKeys.length > 0 ? "" : "none";
+    }
 
     const appsList = this.doc.getElementById("apps-list");
     if (appsList) {
-      const appKeys = Object.keys(this.bridge.applications || {});
       appsList.innerHTML =
-        appKeys
-          .map((key) => {
-            const isCached = !!this.bridge.auth._cachedTokens[key];
-            const appType = this.bridge.applications[key]?.type
-              ? escapeHtml(this.bridge.applications[key].type.toUpperCase())
-              : "OAUTH";
-            return `
-              <div class="ofs-view-field">
-                <span class="ofs-label">${escapeHtml(key)} (${appType})</span>
-                <span class="ofs-badge ${isCached ? "ofs-badge--ok" : "ofs-badge--warn"}">${isCached ? "🟢 Ready" : "🟡 Pending"}</span>
-              </div>
-            `;
-          })
-          .join("") || '<div class="ofs-view-field"><span class="ofs-label">None configured</span><span class="ofs-badge ofs-badge--muted">None</span></div>';
+        appKeys.length > 0
+          ? appKeys
+              .map((key) => {
+                const isCached = !!this.bridge.auth._cachedTokens[key];
+                const appType = this.bridge.applications[key]?.type
+                  ? escapeHtml(this.bridge.applications[key].type.toUpperCase())
+                  : "OAUTH";
+                return `
+                  <div class="ofs-view-field">
+                    <span class="ofs-label">${escapeHtml(key)} (${appType})</span>
+                    <span class="ofs-badge ${isCached ? "ofs-badge--ok" : "ofs-badge--warn"}">${isCached ? "Ready" : "Pending"}</span>
+                  </div>
+                `;
+              })
+              .join("")
+          : "";
     }
   }
 
@@ -328,15 +342,14 @@ export class OfsPluginApp {
 
       const available = typeof tool.isAvailable === "function" ? tool.isAvailable(ctx) : true;
       const card = this.doc.createElement("div");
-      card.className = "ofs-card ofs-stack";
+      card.className = available ? "ofs-card ofs-stack" : "ofs-card ofs-card--muted ofs-stack";
       if (card.dataset) card.dataset.toolId = tool.id || toolId;
 
       const header = this.doc.createElement("div");
-      header.className = "ofs-row";
-      header.style.justifyContent = "space-between";
+      header.className = "ofs-card-header";
       header.innerHTML = `
-        <h4 class="ofs-section-title" style="margin:0;">${escapeHtml(tool.label || toolId)}</h4>
-        <span class="ofs-badge ${available ? "ofs-badge--ok" : "ofs-badge--warn"}">
+        <h3 class="ofs-section-title">${escapeHtml(tool.label || toolId)}</h3>
+        <span class="ofs-badge ${available ? "ofs-badge--ok" : "ofs-badge--muted"}">
           ${available ? "Available" : "Unavailable"}
         </span>
       `;

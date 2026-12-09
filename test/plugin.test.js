@@ -1002,3 +1002,23 @@ test("Procedures: updateIconData respects allowedProcedures", async () => {
   const res = await iconPromise;
   assert.equal(res.ok, true);
 });
+
+test("UI Context Strip: Shows Auth: None and hides apps-card when no applications configured", () => {
+  const { app, bridge, env } = setupPlugin();
+  app.init("TEST_PLUGIN");
+
+  // 1. Zero applications configured
+  bridge.applications = {};
+  app.renderUI();
+  assert.equal(env.document.getElementById("status-auth").textContent, "None");
+  assert.equal(env.document.getElementById("apps-card").style.display, "none");
+  assert.equal(env.document.getElementById("apps-list").innerHTML, "");
+
+  // 2. Application configured and cached
+  bridge.applications = { ofs_rest: { type: "oauth" } };
+  bridge.auth._cachedTokens["ofs_rest"] = "jwt_123";
+  app.renderUI();
+  assert.equal(env.document.getElementById("status-auth").textContent, "1/1 Ready");
+  assert.equal(env.document.getElementById("apps-card").style.display, "");
+  assert.ok(env.document.getElementById("apps-list").innerHTML.includes("ofs_rest"));
+});
