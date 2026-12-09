@@ -1,6 +1,13 @@
 # Oracle Field Service (OFS) Plugin Reference Template
 
+[![Release](https://img.shields.io/github/v/release/saikumargudelly/oracle-field-service-plugin-template?label=Release&color=c15c3d)](https://github.com/saikumargudelly/oracle-field-service-plugin-template/releases)
+[![Download plugin.zip](https://img.shields.io/badge/Download-plugin.zip-2e7d32?logo=files&logoColor=white)](https://github.com/saikumargudelly/oracle-field-service-plugin-template/raw/main/plugin.zip)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Oracle Hosted Archive](https://img.shields.io/badge/OFS%20Archive-5%20Files%20%7C%20%3C20%20KB-4a4542)](dev/package.js)
+
 A lightweight, zero-dependency starter template for building **Oracle Field Service (OFS)** plugins using native ES modules, Oracle Redwood styling, and strict `postMessage` security — packaged into an Oracle-compliant **5-file Hosted Plugin Archive**.
+
+> **Quick Download:** [Download `plugin.zip` (v2.0.0)](https://github.com/saikumargudelly/oracle-field-service-plugin-template/raw/main/plugin.zip) — ready to upload directly in **OFS Configuration &rarr; Forms &amp; Plugins &rarr; Add Plugin (Plugin Archive)**.
 
 ## Repository Structure
 
