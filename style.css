@@ -88,7 +88,8 @@ textarea:focus {
 
 
 .container {
-  max-width: 500px;
+  max-width: 1100px;
+  width: 100%;
   margin: 20px auto;
   background: white;
   border-radius: var(--radius);
@@ -362,7 +363,11 @@ textarea:focus {
   background: #999;
 }
 
-@media (max-width: 500px) {
+@media (max-width: 600px) {
+  body {
+    padding: 0;
+  }
+
   .container {
     margin: 0;
     border-radius: 0;
@@ -376,6 +381,28 @@ textarea:focus {
   .btn-primary {
     flex: none;
     width: 100%;
+  }
+}
+
+@media (min-width: 768px) {
+  #status .card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  #status .card .section {
+    border-bottom: none;
+    border-right: 1px solid var(--border);
+  }
+
+  #status .card .section:last-child {
+    border-right: none;
+  }
+
+  .tool-slots {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 14px;
   }
 }
 
