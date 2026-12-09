@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hello OFS - Plugin Reference Template</title>
     <link rel="stylesheet" href="style.css">
-    <script src="./localStorage.js"></script>
 </head>
 <body>
     <!-- Oracle Redwood loading spinner overlay for long-running procedures -->
@@ -18,22 +17,38 @@
                     <h1>Hello OFS</h1>
                     <p>Oracle Field Service Plugin Reference Template</p>
                 </div>
-                <a href="plugin.zip" download="plugin.zip" id="DownloadZipBtn" class="btn-download" title="Download deployable plugin.zip to your Downloads folder">
-                    📦 Download ZIP
-                </a>
             </div>
         </div>
 
-        <!-- Dynamic Status, Auth & Hardware Capabilities rendered by plugin.js -->
-        <div id="status" class="loading">Initializing plugin...</div>
+        <div id="status">
+            <div class="card">
+                <div class="section">
+                    <h3>Session Status</h3>
+                    <div class="item"><span>Plugin Label:</span><span id="status-tag">Initializing...</span></div>
+                    <div class="item"><span>Active Entity:</span><span id="status-entity">activity</span></div>
+                    <div class="item"><span>Entity ID:</span><span id="status-entity-id">N/A</span></div>
+                    <div class="item"><span>Resource ID:</span><span id="status-resource-id">N/A</span></div>
+                    <div class="item"><span>Network:</span><span id="status-network">Checking...</span></div>
+                </div>
+                <div class="section">
+                    <h3>Configured Applications (Tokens in Memory)</h3>
+                    <div id="apps-list">
+                        <div class="item"><span>None configured</span><span class="warn">None</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-        <!-- Sample Form: Demonstrates draft auto-saving & mapping to OFS activity properties -->
+        <!-- Opt-in Tool Placements mounted dynamically from PLUGIN_CONFIG.enabledTools in app.js -->
+        <section id="tool-slots" class="tool-slots" aria-label="Plugin Tools"></section>
+
+        <!-- Sample Form: Uses declarative data-ofs-field for draft auto-saving & OFS submission -->
         <div class="section form-section">
-            <h3>Activity Updates (Editable Sample)</h3>
-            <p class="form-hint">Type below to test local draft auto-saving. On submit, this maps to the <code>ACTIVITY_NOTES</code> property.</p>
+            <h3>Entity Updates (Editable Sample)</h3>
+            <p class="form-hint">Type below to test local draft auto-saving. On submit, fields with <code>data-ofs-field</code> map directly to OFS properties.</p>
             <div class="form-group">
                 <label for="activity_notes">Resolution / Technician Notes:</label>
-                <textarea id="activity_notes" rows="3" placeholder="Enter resolution notes here (auto-saved as local draft)..."></textarea>
+                <textarea id="activity_notes" data-ofs-field="ACTIVITY_NOTES" rows="3" placeholder="Enter resolution notes here (auto-saved as local draft)..."></textarea>
             </div>
         </div>
 
@@ -43,6 +58,6 @@
         </div>
     </div>
 
-    <script src="./plugin.js"></script>
+    <script type="module" src="./app.js"></script>
 </body>
 </html>

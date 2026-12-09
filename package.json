@@ -1,10 +1,11 @@
 {
   "name": "oracle-field-service-plugin-template",
-  "version": "1.0.1",
+  "version": "2.0.0",
+  "type": "module",
   "description": "Beginner-friendly developer reference template for Oracle Field Service plugins",
   "scripts": {
     "test": "node --test",
-    "package": "node package.js"
+    "package": "node dev/package.js"
   },
   "keywords": [
     "oracle-field-service",
